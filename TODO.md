@@ -87,3 +87,7 @@ to date at the end of every milestone.
 ## Next patch
 
 - (none yet)
+
+## Next patch
+
+- Review r2 minors (`_lots/lot26/reviews/simplepush-r2.md`): tests for the key cache (stale key kept in memory, `keyPending` not cleared, a derivation in flight reused without comparing the salt): three surviving mutants, no cleartext risk.
