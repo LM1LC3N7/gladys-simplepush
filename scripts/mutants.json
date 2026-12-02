@@ -1,0 +1,206 @@
+[
+  {
+    "name": "protection: a notification without its key is sent readable",
+    "file": "src/app.js",
+    "from": "    if (config.password.value) {\n      try {",
+    "to": "    if (false) {\n      try {"
+  },
+  {
+    "name": "protection: a failed salt read lets the notification go",
+    "file": "src/app.js",
+    "from": "        const failure = err?.failure ?? { kind: 'not_sent', reason: 'protection_failed' };\n        if (failure.reason !== 'config_changed') this.recordFailure(config, failure);\n        throw err instanceof SendFailure ? err : new SendFailure(failure);",
+    "to": "        void err;"
+  },
+  {
+    "name": "protection: the key of another password is reused",
+    "file": "src/app.js",
+    "from": "if (cached && cached.password === password && cached.salt === salt) return cached;",
+    "to": "if (cached) return cached;"
+  },
+  {
+    "name": "protection: a configuration changed during the salt read, derivation or sealing is ignored",
+    "file": "src/app.js",
+    "from": "    if (config !== this.config || this.closed) throw notSent('config_changed');\n    let answer;",
+    "to": "    let answer;"
+  },
+  {
+    "name": "salt: read again for every notification",
+    "file": "src/app.js",
+    "from": "if (this.accountSalt?.token === token) return this.accountSalt.salt;",
+    "to": ";"
+  },
+  {
+    "name": "salt: not spaced out after a failure",
+    "file": "src/app.js",
+    "from": "if (this.saltRetryAt !== undefined && this.saltRetryAt > mono) throw notSent('salt_wait');",
+    "to": ";"
+  },
+  {
+    "name": "salt: kept for another token",
+    "file": "src/app.js",
+    "from": "if (this.accountSalt?.token === token) return this.accountSalt.salt;",
+    "to": "if (this.accountSalt) return this.accountSalt.salt;"
+  },
+  {
+    "name": "salt: a 503 does not pause",
+    "file": "src/app.js",
+    "from": "      const ms = this.startPause(meaning.retryAfter);\n      throw new SendFailure({ kind: 'paused', minutes: minutesOf(ms) });",
+    "to": "      throw notSent('salt_unread');"
+  },
+  {
+    "name": "refusal: scenes send a refused token again",
+    "file": "src/app.js",
+    "from": "if (this.refused && !force) return notSent('token_refused');",
+    "to": ";"
+  },
+  {
+    "name": "refusal: the test button is blocked by a refused token",
+    "file": "src/app.js",
+    "from": "if (this.refused && !force) return notSent('token_refused');",
+    "to": "if (this.refused) return notSent('token_refused');"
+  },
+  {
+    "name": "refusal: not kept across a restart",
+    "file": "src/app.js",
+    "from": "      if (this.refusalMark && token !== undefined && matchesMark(this.refusalMark, token)) {",
+    "to": "      if (false) {"
+  },
+  {
+    "name": "refusal: a new token is not tried in memory",
+    "file": "src/app.js",
+    "from": "    } else if (this.refused && token !== this.refusedToken) {",
+    "to": "    } else if (this.refused && !matchesMark(this.refusalMark, token)) {"
+  },
+  {
+    "name": "refusal: a success of the button does not lift it",
+    "file": "src/app.js",
+    "from": "    if (config === this.config && this.refused) {",
+    "to": "    if (false) {"
+  },
+  {
+    "name": "refusal: any 401 taken for a refused token",
+    "file": "src/simplepush.js",
+    "from": "if (status === 401 && code === 'authorization_error') return { kind: 'token_refused' };",
+    "to": "if (status === 401) return { kind: 'token_refused' };"
+  },
+  {
+    "name": "refusal: one mark only",
+    "file": "src/refusal.js",
+    "from": "    markOf(mark.salt, 'a', token) === mark.a &&\n    markOf(mark.salt, 'b', token) === mark.b",
+    "to": "    markOf(mark.salt, 'a', token) === mark.a"
+  },
+  {
+    "name": "pause: not checked before a request",
+    "file": "src/app.js",
+    "from": "    if (this.isPaused(mono)) {\n      return new SendFailure({ kind: 'paused', minutes: minutesOf(this.pauseUntil - mono) });\n    }",
+    "to": ""
+  },
+  {
+    "name": "pause: not kept across a restart",
+    "file": "src/app.js",
+    "from": "      this.pauseUntil = mono + (pauseUntil - wall);",
+    "to": ";"
+  },
+  {
+    "name": "pause: Retry-After ignored",
+    "file": "src/app.js",
+    "from": "const ms = Math.min(Math.max(doubled, retryAfter ?? 0), RETRY_AFTER_MAX);",
+    "to": "const ms = doubled;"
+  },
+  {
+    "name": "pause: not doubled",
+    "file": "src/app.js",
+    "from": "const doubled = Math.min(PAUSE_MIN * 2 ** (this.pauseLevel - 1), PAUSE_MAX);",
+    "to": "const doubled = PAUSE_MIN;"
+  },
+  {
+    "name": "queue: no gap between two notifications",
+    "file": "src/app.js",
+    "from": "const wait = this.lastStart === undefined ? 0 : this.lastStart + SEND_GAP - mono;",
+    "to": "const wait = 0;"
+  },
+  {
+    "name": "queue: unbounded",
+    "file": "src/app.js",
+    "from": "if (this.queue.length >= QUEUE_MAX) return Promise.reject(notSent('queue_full'));",
+    "to": ";"
+  },
+  {
+    "name": "queue: no deadline",
+    "file": "src/app.js",
+    "from": "        this.queue.splice(index, 1);\n        reject(notSent('deadline'));",
+    "to": "        void index;"
+  },
+  {
+    "name": "answer: an unconfirmed 2xx taken for a success",
+    "file": "src/simplepush.js",
+    "from": "if (typeof id !== 'string' || !/^(grpntf|ntf)_/.test(id)) return { kind: 'unconfirmed' };",
+    "to": ";"
+  },
+  {
+    "name": "answer: a notification that may have left reported nothing sent",
+    "file": "src/app.js",
+    "from": "err?.notSent === false ? { kind: 'unconfirmed', reason } : { kind: 'not_sent', reason };",
+    "to": "{ kind: 'not_sent', reason };"
+  },
+  {
+    "name": "transport: the answer size is not capped",
+    "file": "src/http.js",
+    "from": "if (size > maxBytes) {",
+    "to": "if (false) {"
+  },
+  {
+    "name": "transport: a silent API after the request reported nothing sent",
+    "file": "src/http.js",
+    "from": "req.on('socket', (socket) => socket.once('secureConnect', () => (sent = true)));",
+    "to": ";"
+  },
+  {
+    "name": "texts: content not bounded",
+    "file": "src/simplepush.js",
+    "from": "  if (chars.length <= max) return clean;",
+    "to": "  return clean;"
+  },
+  {
+    "name": "texts: an empty message sent",
+    "file": "src/app.js",
+    "from": "if (!message.content && !message.title) return Promise.reject(notSent('empty'));",
+    "to": ";"
+  },
+  {
+    "name": "config: getConfig not retried",
+    "file": "src/app.js",
+    "from": "        this.onConnected().catch(() => {});",
+    "to": "        ;"
+  },
+  {
+    "name": "store: an unreadable /data overwritten",
+    "file": "src/app.js",
+    "from": "    if (!this.storeOk) return false;",
+    "to": ""
+  },
+  {
+    "name": "stop: waiting notifications not dropped",
+    "file": "src/app.js",
+    "from": "      job.reject(notSent('closed'));",
+    "to": "      void job;"
+  },
+  {
+    "name": "crypto: HKDF info byte wrong",
+    "file": "src/crypto.js",
+    "from": ".update(Buffer.concat([HKDF_INFO, Buffer.from([1])]))",
+    "to": ".update(Buffer.concat([HKDF_INFO, Buffer.from([0])]))"
+  },
+  {
+    "name": "crypto: salt hashed differently",
+    "file": "src/crypto.js",
+    "from": "saltBytes.subarray(0, s.crypto_pwhash_SALTBYTES),",
+    "to": "saltBytes.subarray(16, 16 + s.crypto_pwhash_SALTBYTES),"
+  },
+  {
+    "name": "salt: a failed read of the previous token delays the new one",
+    "file": "src/app.js",
+    "from": "      // does not delay the new one.\n      this.saltRetryAt = undefined;",
+    "to": "      // does not delay the new one."
+  }
+]

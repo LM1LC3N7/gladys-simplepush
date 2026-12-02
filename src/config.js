@@ -1,45 +1,72 @@
 // -----------------------------------------------------------------------------
-// Integration configuration.
+// The configuration the user fills (manifest `config_schema`), normalized: the
+// rest of the code never deals with `undefined` or a raw string from a form.
 //
-// The configuration is filled in by the user in Gladys, from the `config_schema`
-// declared in `gladys-assistant-integration.json`. The SDK fetches it for you
-// (`gladys.getConfig()`) and notifies you of every change through
-// `gladys.onConfigUpdated()`.
-//
-// This module only provides defaults and normalizes the received object, so the
-// rest of the code never has to deal with `undefined`.
+// The API token and the password are secrets: checked here, never logged nor
+// shown, and an error about them never repeats them. The topic is the salt of
+// the key of a topic password: never logged either.
 // -----------------------------------------------------------------------------
 
-// Defaults: they MUST stay consistent with the `default` values declared in the
-// `config_schema` of the manifest.
-export const DEFAULT_CONFIG = {
-  latitude: 48.8566, // Paris
-  longitude: 2.3522,
-  unit: 'celsius', // 'celsius' | 'fahrenheit'
-  // Seconds between two reads of the polled sensors. Gladys polls at most once
-  // a minute: slower intervals are applied by skipping polls (see
-  // createPoller in src/devices/index.js).
-  poll_frequency: 300,
-  // Reserved key (NOT in config_schema): because the manifest declares both
-  // 'local' and 'cloud' in its `transports` field, Gladys shows a standard
-  // "Prefer the local connection" toggle and sends the user's choice here.
-  // Read-only for the integration; defaults to true.
-  GLADYS_PREFER_LOCAL: true,
-};
+import { MAX_PASSWORD, MAX_TOPIC } from './constants.js';
+
+/** The defaults of the manifest (`test/manifest.test.js` ties both). */
+export const DEFAULT_CONFIG = {};
+
+// eslint-disable-next-line no-control-regex
+const CONTROL = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/;
+
+/** The API token: printable ASCII, no space (it goes in a header). */
+export function parseToken(value) {
+  const raw = typeof value === 'string' ? value.trim() : '';
+  if (!raw) return { error: 'token_missing' };
+  if (!/^[\x21-\x7e]{8,512}$/.test(raw)) return { error: 'token_invalid' };
+  return { value: raw };
+}
+
+/** The topic: '' sends to your own devices. */
+export function parseTopic(value) {
+  const raw = typeof value === 'string' ? value.trim() : '';
+  if (!raw) return { value: '' };
+  if (CONTROL.test(raw) || [...raw].length > MAX_TOPIC) return { error: 'topic_invalid' };
+  return { value: raw };
+}
 
 /**
- * Merge the user config with the defaults.
- * @param {Record<string, unknown>} raw config returned by the SDK
+ * The password of the end-to-end protection, kept exactly as typed (a space
+ * may be part of it); '' when none. Never trimmed: a trimmed password would
+ * derive another key, and the phone could not read the notification.
  */
+export function parsePassword(value) {
+  if (typeof value !== 'string' || value === '') return { value: '' };
+  if (!value.trim()) return { value: '' };
+  if (CONTROL.test(value) || [...value].length > MAX_PASSWORD) {
+    return { error: 'password_invalid' };
+  }
+  return { value };
+}
+
 export function normalizeConfig(raw = {}) {
+  const source = raw && typeof raw === 'object' ? raw : {};
   return {
-    ...DEFAULT_CONFIG,
-    ...raw,
-    // Force the types: config may arrive as strings from a form.
-    latitude: Number(raw.latitude ?? DEFAULT_CONFIG.latitude),
-    longitude: Number(raw.longitude ?? DEFAULT_CONFIG.longitude),
-    poll_frequency: Number(raw.poll_frequency ?? DEFAULT_CONFIG.poll_frequency),
-    // The preference is a boolean; anything but an explicit false means true.
-    GLADYS_PREFER_LOCAL: raw.GLADYS_PREFER_LOCAL !== false,
+    token: parseToken(source.api_token),
+    topic: parseTopic(source.topic),
+    password: parsePassword(source.password),
   };
+}
+
+/** What stops a notification from being sent, '' when nothing does. */
+export function sendBlocker(config) {
+  return config.token.error ?? config.topic.error ?? config.password.error ?? '';
+}
+
+/** The same target and the same secrets (compared by value, in memory only). */
+export function sameConfig(a, b) {
+  return (
+    a.token.value === b.token.value &&
+    a.token.error === b.token.error &&
+    a.topic.value === b.topic.value &&
+    a.topic.error === b.topic.error &&
+    a.password.value === b.password.value &&
+    a.password.error === b.password.error
+  );
 }

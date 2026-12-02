@@ -1,67 +1,80 @@
-# Template de démonstration
+# Simplepush pour Gladys
 
-Ceci est la documentation utilisateur de l'intégration. Gladys ré-héberge ce
-fichier et affiche un lien **Documentation** permanent vers lui dans l'écran
-de configuration (dans la langue de l'utilisateur, avec l'anglais en repli) —
-c'est au moment de configurer que l'utilisateur en a le plus besoin. Gardez
-les courtes indications d'accueil dans les blocs `section` du `config_schema`
-du manifest ; mettez ici le pas-à-pas détaillé (captures d'écran, dépannage…).
+Intégration non officielle, sans lien avec Simplepush. Elle envoie des notifications push Simplepush depuis
+vos scènes Gladys, avec en option la protection de bout en bout de Simplepush. Elle a été testée seulement
+contre de faux serveurs construits d'après la documentation officielle : elle n'a jamais été testée avec un
+vrai compte Simplepush pour l'instant. Vos retours sont les bienvenus.
 
-## Ce que vous obtenez
+## Mise en place
 
-Six appareils de démonstration apparaissent après l'installation : une
-station météo (vraies données Open-Meteo), un interrupteur, une lampe
-variable, une prise connectée avec mesure de puissance, un détecteur de
-mouvement et une caméra.
+1. Installez l'application Simplepush sur votre téléphone et créez votre compte.
+2. Dans les réglages de l'application, sous **API Token**, copiez votre jeton.
+3. Dans Gladys, ouvrez l'intégration, collez le jeton dans **Jeton d'API**, enregistrez.
+4. Facultatif : saisissez un **topic** de votre compte (vide : les notifications vont vers vos propres
+   appareils).
+5. Facultatif : saisissez le **mot de passe de la protection de bout en bout** (voir plus bas).
+6. Cliquez sur **Envoyer une notification de test** : la réponse dit si Simplepush l'a acceptée.
 
-## Configuration
+Le jeton est gardé par Gladys dans sa base, jamais réaffiché, et envoyé seulement à `api.simplepu.sh` (HTTPS,
+certificat vérifié par les autorités du système). Il permet à quiconque d'envoyer des notifications à vos
+appareils : gardez-le pour vous.
 
-1. Ouvrez l'onglet **Configuration** de l'intégration.
-2. Renseignez la **latitude** et la **longitude** que la station météo de
-   démonstration doit observer (Paris par défaut), et choisissez votre unité
-   de température. L'**intervalle de rafraîchissement** règle la fréquence
-   de lecture de la station météo et de la puissance de la prise : toutes
-   les 5 minutes par défaut, toutes les minutes au plus.
-3. Enregistrez : les appareils apparaissent dans l'onglet **Découverte**,
-   prêts à être ajoutés.
+## Dans une scène
 
-Le réglage **Préférer la connexion locale** pilote la prise de
-démonstration : elle affiche en badge le canal réellement utilisé (local ou
-cloud), avec un point orange quand elle fonctionne en mode dégradé (local
-refusé, bascule cloud).
+Action **Envoyer une notification Simplepush** :
 
-## Actions
+- **Titre** (facultatif, 200 caractères au plus, sur une ligne) ;
+- **Message** (obligatoire, 2000 caractères au plus ; un texte plus long est coupé et finit par « … ») ;
+- **Priorité** : 1 et 2 silencieuses, 3 normale avec son (par défaut), 4 urgente (passe Concentration / Ne pas
+  déranger), 5 alerte critique (sonne même téléphone en silencieux). Les réglages du téléphone peuvent la
+  modifier.
 
-- **Tester le fournisseur météo** — effectue une requête en direct vers
-  Open-Meteo et affiche la température et l'humidité actuelles sous le
-  bouton.
-- **Identifier un appareil** — choisissez un de vos appareils dans la liste
-  et il se signale (la lampe de démonstration « clignote » dans les logs).
+Les variables de scène (`{{...}}`) sont résolues d'abord par Gladys. Une notification part à la fois, à une
+seconde d'écart au moins ; 10 au plus attendent, et une notification qui a attendu plus de 15 secondes est
+abandonnée (« rien envoyé »). L'action échoue, avec la raison dans le journal de la scène, quand la
+notification n'a pas été acceptée ; la scène continue.
 
-## Scènes
+## Protection de bout en bout (facultative)
 
-L'intégration ajoute ses propres cartes à l'éditeur de scènes (Gladys 5.1
-ou plus récent), dans la catégorie **Intégrations** :
+Avec un mot de passe, l'intégration scelle le titre et le message sur la machine de Gladys avant leur départ,
+avec le schéma de Simplepush (dérivation de clé Argon2id, XChaCha20-Poly1305) : les serveurs de Simplepush les
+transportent sans pouvoir les lire, seuls vos appareils qui connaissent le même mot de passe le peuvent. Le
+topic et la priorité restent lisibles (ils acheminent la notification).
 
-- **Mouvement détecté** (déclencheur) — lance la scène quand un détecteur
-  de démonstration voit bouger quelque chose. Choisissez éventuellement le
-  détecteur et ce qui a bougé (personne, animal) ; laissés vides, toute
-  détection correspond. Les actions suivantes peuvent lire ce qui a bougé
-  avec `{{triggerEvent.data.target}}`.
-- **Identifier un appareil** (action) — fait se signaler l'appareil choisi.
-  Elle indique si l'appareil a pu se signaler, pour que les actions
-  suivantes puissent en dépendre.
+- Sans topic, saisissez votre **mot de passe personnel** (application : Settings > Encryption > Personal
+  Password). L'intégration lit alors une fois un sel de votre compte (`GET /v1/user`), gardé en mémoire
+  seulement.
+- Avec un topic, saisissez le **mot de passe de ce topic** (application : Settings > Topics > votre topic >
+  Set Password).
 
-## Tableau de bord
+Le mot de passe est gardé par Gladys dans sa base, jamais réaffiché, et jamais envoyé nulle part :
+l'intégration en dérive seulement la clé (une fois par mot de passe, en mémoire ; environ un quart de seconde
+sur un PC, quelques secondes sur une petite carte, et 64 Mo de mémoire pendant le calcul). Ni le mot de passe,
+ni le sel, ni la clé ne sont écrits dans un journal, un statut ou `/data`. Si la clé ne peut pas être préparée
+(sel illisible, erreur), **rien n'est envoyé** : une notification ne part jamais lisible quand un mot de passe
+est saisi.
 
-Ajoutez le widget **État de la démo** à un tableau de bord : il affiche en
-direct la température de la station météo et la puissance de la prise du
-bureau, la connexion utilisée par la prise (en orange si dégradée) et la
-position observée. Son bouton **Identifier la lampe** fait se signaler la
-lampe de démonstration.
+## Ce que disent le statut et les erreurs
 
-## Dépannage
+- **Rien envoyé : …** : la notification n'est pas partie (configuration, file, pause, jeton refusé…).
+- **Notification envoyée, sans confirmation : …** : elle a pu partir mais la réponse est perdue ou illisible.
+  L'intégration ne la renvoie jamais : regardez votre téléphone avant de la renvoyer.
+- **Simplepush a refusé le jeton d'API (HTTP 401)** : les scènes n'envoient plus rien avec ce jeton (il n'est
+  jamais renvoyé de lui-même, même après un redémarrage). Saisissez un nouveau jeton, ou cliquez sur
+  **Envoyer une notification de test** (il envoie même avec un jeton refusé) : sa réussite lève le refus. Un 401 ou un 403 sur
+  la lecture du compte (`/v1/user`) n'est jamais pris pour un jeton refusé : la lecture est refaite une minute
+  plus tard, puis espacée (doublée jusqu'à une heure).
+- **Simplepush a demandé de ralentir (HTTP 429 ou 5xx)** : toutes les notifications attendent (1 minute,
+  doublée jusqu'à 1 heure, ou le `Retry-After` de Simplepush jusqu'à 6 heures), bouton de test compris ; la
+  pause survit à un redémarrage.
+- Un topic protégé en écriture n'est pas géré (la notification est refusée avec cette raison).
 
-L'intégration journalise tout ce qu'elle fait : consultez les logs de
-l'intégration depuis l'interface Gladys (ou `docker logs` sur l'hôte) avec
-`LOG_LEVEL=debug` pour le détail complet.
+## Ce qui est gardé dans `/data`
+
+Seulement la fin d'une pause et son niveau, et, après un jeton refusé, deux marques de 8 bits de celui-ci
+(jamais le jeton lui-même). Un nouveau jeton est toujours essayé tant que Gladys tourne ; après un redémarrage,
+un nouveau jeton est pris pour le jeton refusé une fois sur 65 536 (le bouton de test lève alors le refus).
+
+## Non géré (v1)
+
+Images, sons, liens, réponses et tâches de Simplepush, topics protégés en écriture, comptes d'organisation.

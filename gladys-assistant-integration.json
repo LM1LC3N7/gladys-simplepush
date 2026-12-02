@@ -1,177 +1,166 @@
 {
   "manifest_version": 1,
-  "type": "device",
-  "name": "Demo Devices Template",
+  "type": "provider",
+  "name": "Simplepush",
   "description": {
-    "en": "Starter template showing sensors, a switch, a dimmable light and a smart plug.",
-    "fr": "Template de démarrage : capteurs, interrupteur, lampe variable et prise connectée."
+    "en": "Unofficial: Simplepush push notifications sent from your scenes.",
+    "fr": "Non officiel : notifications push Simplepush envoyées depuis vos scènes."
   },
-  "version": "1.0.0",
-  "docker_image": "ghcr.io/gladysassistant/integration-template-js:1.0.0",
+  "version": "0.1.0",
+  "docker_image": "ghcr.io/lm1lc3n7/gladys-simplepush:0.1.0",
   "gladys_version": ">=5.1.0",
-  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
-  "categories": ["lighting", "security", "environment"],
-  "transports": ["local", "cloud"],
+  "cover_image": "https://raw.githubusercontent.com/LM1LC3N7/gladys-simplepush/main/cover.png",
+  "categories": ["notifications"],
+  "transports": ["cloud"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": { "en": "Sending notifications", "fr": "Envoyer des notifications" },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "Unofficial connector, not affiliated with Simplepush. Install the Simplepush app on your phone, copy the token shown in its settings under API Token, and paste it below. Your scenes then use the action \"Send a Simplepush notification\". Check with \"Send a test notification\".",
+        "fr": "Connecteur non officiel, sans lien avec Simplepush. Installez l'application Simplepush sur votre téléphone, copiez le jeton affiché dans ses réglages sous API Token, et collez-le ci-dessous. Vos scènes utilisent ensuite l'action « Envoyer une notification Simplepush ». Vérifiez avec « Envoyer une notification de test »."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://developer.simplepu.sh/guide/sending-notifications",
+          "label": { "en": "Simplepush guide", "fr": "Guide Simplepush (anglais)" }
+        },
+        {
+          "url": "https://github.com/LM1LC3N7/gladys-simplepush/blob/main/docs/en.md",
+          "label": { "en": "Guide (English)", "fr": "Guide (anglais)" }
+        },
+        {
+          "url": "https://github.com/LM1LC3N7/gladys-simplepush/blob/main/docs/fr.md",
+          "label": { "en": "Guide (French)", "fr": "Guide (français)" }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
+      "key": "api_token",
+      "type": "secret",
+      "label": { "en": "API token", "fr": "Jeton d'API" },
       "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+        "en": "The token shown in the settings of the Simplepush app, under API Token. It lets anyone send notifications to your devices: kept by Gladys in its database, never shown again, sent only to api.simplepu.sh.",
+        "fr": "Le jeton affiché dans les réglages de l'application Simplepush, sous API Token. Il permet à quiconque d'envoyer des notifications à vos appareils : gardé par Gladys dans sa base, jamais réaffiché, envoyé seulement à api.simplepu.sh."
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
+      "required": true
     },
     {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
+      "key": "topic",
+      "type": "string",
+      "label": { "en": "Topic (optional)", "fr": "Topic (facultatif)" },
       "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+        "en": "Empty: the notifications go to your own devices. Typed: to the subscribers of this topic of your account (Settings > Topics in the app).",
+        "fr": "Vide : les notifications vont vers vos propres appareils. Saisi : vers les abonnés de ce topic de votre compte (Réglages > Topics dans l'application)."
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
+      "required": false
     },
     {
-      "key": "unit",
-      "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
-      "required": false,
-      "default": "celsius",
-      "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
-      ]
+      "key": "protection",
+      "type": "section",
+      "label": {
+        "en": "End-to-end protection (optional)",
+        "fr": "Protection de bout en bout (facultative)"
+      },
+      "description": {
+        "en": "With a password, the title and the text of each notification are sealed by the integration with the end-to-end scheme of Simplepush before they leave Gladys: the Simplepush servers cannot read them, only your devices that know the same password. Without a topic, type your Personal Password (Settings > Encryption > Personal Password in the app); with a topic, the password of that topic. If the protection cannot be prepared, nothing is sent: never the text readable.",
+        "fr": "Avec un mot de passe, le titre et le texte de chaque notification sont scellés par l'intégration avec le schéma de bout en bout de Simplepush avant de quitter Gladys : les serveurs de Simplepush ne peuvent pas les lire, seuls vos appareils qui connaissent le même mot de passe. Sans topic, saisissez votre mot de passe personnel (Réglages > Encryption > Personal Password dans l'application) ; avec un topic, le mot de passe de ce topic. Si la protection ne peut pas être préparée, rien n'est envoyé : jamais le texte lisible."
+      }
     },
     {
-      "key": "poll_frequency",
-      "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
-      "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+      "key": "password",
+      "type": "secret",
+      "label": {
+        "en": "Password of the end-to-end protection",
+        "fr": "Mot de passe de la protection de bout en bout"
       },
-      "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "description": {
+        "en": "Empty: notifications readable by Simplepush. Kept by Gladys in its database, never shown again, never sent anywhere: the integration only derives the key from it.",
+        "fr": "Vide : notifications lisibles par Simplepush. Gardé par Gladys dans sa base, jamais réaffiché, jamais envoyé nulle part : l'intégration en dérive seulement la clé."
+      },
+      "required": false
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
-      "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
-    }
-  ],
-  "scene_triggers": [
-    {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "test_notification",
+      "timeout_seconds": 45,
+      "label": { "en": "Send a test notification", "fr": "Envoyer une notification de test" },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "Sends a notification with the configuration saved, and says whether Simplepush accepted it. Also tries a token refused before.",
+        "fr": "Envoie une notification avec la configuration enregistrée, et dit si Simplepush l'a acceptée. Essaie aussi un jeton refusé auparavant."
       },
       "fields": [
         {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
-        },
-        {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
-          "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
-          ]
-        }
-      ],
-      "variables": [
-        {
-          "key": "target",
+          "key": "message",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": { "en": "Text (optional)", "fr": "Texte (facultatif)" },
+          "required": false
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "send_notification",
+      "label": {
+        "en": "Send a Simplepush notification",
+        "fr": "Envoyer une notification Simplepush"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "Sends a push notification through Simplepush (title at most 200 characters, text at most 2000, one notification a second). Scene variables ({{...}}) are resolved first.",
+        "fr": "Envoie une notification push par Simplepush (titre de 200 caractères au plus, texte de 2000 au plus, une notification par seconde). Les variables de scène ({{...}}) sont résolues d'abord."
+      },
+      "timeout_seconds": 45,
       "fields": [
         {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ],
-      "outputs": [
+          "key": "title",
+          "type": "string",
+          "required": false,
+          "label": { "en": "Title (optional)", "fr": "Titre (facultatif)" },
+          "placeholder": { "en": "Front door", "fr": "Porte d'entrée" }
+        },
         {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "key": "message",
+          "type": "string",
+          "required": true,
+          "label": { "en": "Message", "fr": "Message" },
+          "placeholder": { "en": "The front door opened", "fr": "La porte d'entrée s'est ouverte" }
+        },
+        {
+          "key": "priority",
+          "type": "select",
+          "required": false,
+          "default": "3",
+          "label": { "en": "Priority", "fr": "Priorité" },
+          "options": [
+            {
+              "value": "1",
+              "label": { "en": "1: minimal, silent", "fr": "1 : minimale, silencieuse" }
+            },
+            { "value": "2", "label": { "en": "2: low, silent", "fr": "2 : basse, silencieuse" } },
+            {
+              "value": "3",
+              "label": { "en": "3: normal, with sound", "fr": "3 : normale, avec son" }
+            },
+            {
+              "value": "4",
+              "label": {
+                "en": "4: time-sensitive (through Focus / Do Not Disturb)",
+                "fr": "4 : urgente (passe Concentration / Ne pas déranger)"
+              }
+            },
+            {
+              "value": "5",
+              "label": {
+                "en": "5: critical alert (sounds even on a muted phone)",
+                "fr": "5 : alerte critique (sonne même téléphone en silencieux)"
+              }
+            }
+          ]
         }
       ]
-    }
-  ],
-  "widgets": [
-    {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
-      },
-      "icon": "activity",
-      "action_timeout_seconds": 15
     }
   ]
 }

@@ -1,61 +1,73 @@
-# Demo Devices Template
+# Simplepush for Gladys
 
-This is the user documentation of the integration. Gladys re-hosts this file
-and shows a permanent **Documentation** link to it in the Configuration screen
-(in the user's language, with English as the fallback) — it is when
-configuring that the user needs it most. Keep the short onboarding hints in
-the `section` blocks of the manifest `config_schema`; put the long
-step-by-step (screenshots, troubleshooting…) here.
+Unofficial integration, not affiliated with Simplepush. It sends Simplepush push notifications from your
+Gladys scenes, optionally with the end-to-end protection of Simplepush. It has been tested against fake
+servers built from the official documentation only: it has never been tested with a real Simplepush
+account yet. Feedback is welcome.
 
-## What you get
+## Setup
 
-Six demo devices show up after installation: a weather station (real data
-from Open-Meteo), a switch, a dimmable light, a smart plug with power
-metering, a motion sensor and a camera.
+1. Install the Simplepush app on your phone and create your account.
+2. In the app settings, under **API Token**, copy your token.
+3. In Gladys, open the integration, paste the token in **API token**, save.
+4. Optional: type a **topic** of your account (empty: the notifications go to your own devices).
+5. Optional: type the **password of the end-to-end protection** (see below).
+6. Click **Send a test notification**: the answer says whether Simplepush accepted it.
 
-## Configuration
+The token is kept by Gladys in its database, never shown again, and sent only to `api.simplepu.sh`
+(HTTPS, certificate checked by the system authorities). It lets anyone send notifications to your devices:
+keep it to yourself.
 
-1. Open the **Configuration** tab of the integration.
-2. Set the **latitude** and **longitude** the demo weather station should
-   observe (they default to Paris), and pick your temperature unit.
-   The **refresh interval** sets how often the weather station and the
-   plug's power are read: every 5 minutes by default, every minute at most.
-3. Save: the devices appear in the **Discovery** tab, ready to be added.
+## In a scene
 
-The **Prefer the local connection** toggle drives the demo plug: it reports
-the channel it actually uses as a badge (local or cloud), with an orange dot
-when it runs degraded (local refused, cloud fallback).
+Action **Send a Simplepush notification**:
 
-## Actions
+- **Title** (optional, at most 200 characters, on one line);
+- **Message** (required, at most 2000 characters; a longer text is cut and ends with "…");
+- **Priority**: 1 and 2 silent, 3 normal with sound (default), 4 time-sensitive (goes through Focus / Do Not
+  Disturb), 5 critical alert (sounds even on a muted phone). Your phone settings may override it.
 
-- **Test the weather provider** — performs a live request to Open-Meteo and
-  shows the current temperature and humidity under the button.
-- **Identify a device** — pick one of your devices in the list and it will
-  signal itself (the demo light "blinks" in the logs).
+Scene variables (`{{...}}`) are resolved by Gladys first. One notification leaves at a time, at least one
+second apart; at most 10 wait, and one that waited more than 15 seconds is dropped ("nothing sent"). The
+action fails, with the reason in the scene log, when the notification was not accepted; the scene goes on.
 
-## Scenes
+## End-to-end protection (optional)
 
-The integration adds its own cards to the scene editor (Gladys 5.1 or
-later), under the **Integrations** category:
+With a password, the integration seals the title and the message on the Gladys machine before they leave,
+with the scheme of Simplepush (Argon2id key derivation, XChaCha20-Poly1305): the Simplepush servers carry them
+without being able to read them, only your devices that know the same password can. The topic and the
+priority stay readable (they route the notification).
 
-- **Motion detected** (trigger) — starts the scene when a demo motion sensor
-  sees something move. Optionally pick the sensor and what moved (person,
-  animal); left empty, any detection matches. The following actions can
-  read what moved with `{{triggerEvent.data.target}}`.
-- **Identify a device** (action) — makes the chosen device signal itself.
-  It returns whether the device could signal itself, so the following
-  actions can depend on it.
+- Without a topic, type your **Personal Password** (app: Settings > Encryption > Personal Password). The
+  integration then reads a salt of your account once (`GET /v1/user`), keeps it in memory only.
+- With a topic, type the **password of that topic** (app: Settings > Topics > your topic > Set Password).
 
-## Dashboard
+The password is kept by Gladys in its database, never shown again, and never sent anywhere: the integration
+only derives the key from it (once per password, in memory; about a quarter of a second on a PC, a few
+seconds on a small board, and 64 MB of memory while it runs). Neither the password, the salt nor the key is
+ever written in a log, a status or `/data`. If the key cannot be prepared (salt not readable, error), **nothing
+is sent**: a notification never leaves readable when a password is set.
 
-Add the **Demo status** widget to a dashboard: it shows the live
-temperature of the weather station and the power of the office plug, the
-connection the plug currently uses (orange when degraded) and the observed
-location. Its **Identify the light** button makes the demo light signal
-itself.
+## What the status and the errors mean
 
-## Troubleshooting
+- **Nothing sent: …**: the notification did not leave (configuration, queue, pause, refused token…).
+- **Notification sent, without confirmation: …**: it may have left but the answer was lost or unreadable.
+  It is never sent again by the integration: check your phone before sending it again.
+- **Simplepush refused the API token (HTTP 401)**: scenes send nothing more with this token (it is never sent
+  again by itself, even after a restart). Type a new token, or click **Send a test notification** (it sends
+  even with a refused token): its success lifts the refusal. A 401 or 403 on the account read (`/v1/user`) is never taken for a
+  refused token: the read is retried one minute later, then spaced out (doubled up to one hour).
+- **Simplepush asked to slow down (HTTP 429 or 5xx)**: every notification waits (1 minute, doubled up to
+  1 hour, or the `Retry-After` of Simplepush up to 6 hours), the test button included; the pause survives a
+  restart.
+- A write-protected topic is not supported (the notification is refused with that reason).
 
-The integration logs everything it does: check the integration logs from the
-Gladys UI (or `docker logs` on the host) with `LOG_LEVEL=debug` for the full
-detail.
+## What is kept in `/data`
+
+Only the end of a pause and its level, and, after a refused token, two 8-bit marks of it (never the token
+itself). A new token is always tried while Gladys runs; after a restart, a new token is taken for the refused
+one once in 65 536 (then the test button lifts it).
+
+## Not supported (v1)
+
+Images, sounds, links, answers and tasks of Simplepush, write-protected topics, organization accounts.
