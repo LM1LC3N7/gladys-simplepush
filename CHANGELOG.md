@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-02
+
 ### Added
 
 - Scene action "Send a Simplepush notification" (title, message, priority 1 to
@@ -22,3 +24,6 @@ the notes of the version's GitHub Release.
 - A refused API token is never sent again by a scene, even after a restart,
   until a new token is typed or the test button succeeds.
 - "Send a test notification" button; documentation in English and French.
+
+[Unreleased]: https://github.com/LM1LC3N7/gladys-simplepush/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/LM1LC3N7/gladys-simplepush/releases/tag/v0.1.1
