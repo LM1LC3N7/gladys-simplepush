@@ -33,13 +33,14 @@ export function parseTopic(value) {
 
 /**
  * The password of the end-to-end protection, kept exactly as typed (a space
- * may be part of it); '' when none. Never trimmed: a trimmed password would
+ * may be part of it); '' when none (nothing typed). A password made only of
+ * spaces or Unicode blanks is refused: a typed password is never ignored. Never trimmed: a trimmed password would
  * derive another key, and the phone could not read the notification.
  */
 export function parsePassword(value) {
   if (typeof value !== 'string' || value === '') return { value: '' };
-  if (!value.trim()) return { value: '' };
-  if (CONTROL.test(value) || [...value].length > MAX_PASSWORD) {
+  // Typed but blank: refused, never taken for "no password" (it would go readable).
+  if (!value.trim() || CONTROL.test(value) || [...value].length > MAX_PASSWORD) {
     return { error: 'password_invalid' };
   }
   return { value };

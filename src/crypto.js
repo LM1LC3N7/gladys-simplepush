@@ -28,7 +28,14 @@ const HKDF_INFO = Buffer.from('symmetric-key', 'utf8');
 let ready;
 /** libsodium, loaded once (its WebAssembly is compiled at the first use). */
 export function sodium() {
-  ready ??= sodiumModule.ready.then(() => sodiumModule);
+  ready ??= sodiumModule.ready.then(
+    () => sodiumModule,
+    (err) => {
+      // Not kept: the next call tries again.
+      ready = undefined;
+      throw err;
+    },
+  );
   return ready;
 }
 

@@ -51,8 +51,19 @@ to date at the end of every milestone.
   after 1 min, doubled up to 1 h; a 429/5xx there starts the pause.
 - **Key**: derived once per password and salt (Argon2id 64 MiB, synchronous in
   WebAssembly: ~0.25 s on the VM, blocks the event loop that long), memory
-  only, dropped at stop and when the password changes. Never derived at start:
-  only when a notification needs it.
+  only, dropped at stop and when the password changes (tests on both).
+  Derived right after the configuration when a topic is set (the salt is
+  known), so the delay stays out of a scene ack; with the account salt, at the
+  first notification. About 64 MB of WebAssembly memory stay taken after the
+  derivation (measured: RSS 83 then 137 MB, stable; 138 MB in a 256 MB
+  container, the Gladys limit): it holds. A reconnection to Gladys during the
+  derivation rebuilds the configuration: the notification in flight answers
+  "configuration changed" (nothing sent, lost).
+- **A new token lifts the previous 429/5xx pause** (intended; a limit per IP
+  would not be bypassed by a token). A pause read on `/v1/user` is never kept as
+  an error: the status goes back to "Ready" when it ends.
+- **A password of blanks only** (spaces, Unicode blanks) is refused
+  (`password_invalid`), never taken for "no password": nothing is sent.
 - **Never readable when a password is set**: no salt, a derivation error, a
   configuration changed in between: nothing sent.
 - **Refused token**: only a 401 with `error: "authorization_error"` on the

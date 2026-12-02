@@ -193,6 +193,92 @@ test('the key derivation failing: nothing sent, never readable', async () => {
   assert.match(ctx.fake.connectionStatus.message.en, /could not be prepared/);
 });
 
+test('a password of blanks only: refused, nothing sent, never readable', async () => {
+  for (const blank of ['   ', '\u00a0\u3000']) {
+    const ctx = await connected({ config: { api_token: TOKEN, topic: TOPIC, password: blank } });
+    assert.match(ctx.fake.connectionStatus.message.en, /password .* cannot be read/);
+    const ack = await within(scene(ctx.fake, 'readable text'));
+    assert.equal(ack.success, false);
+    assert.equal(ctx.transport.calls.length, 0);
+    assert.equal(ctx.derive.calls.length, 0);
+  }
+});
+
+test('a pause that comes from the account read: the status is exact again when it ends', async () => {
+  const transport = fakeTransport();
+  transport.answers[USER].push(
+    status(429, { error: 'request_limit_exceeded' }, { 'retry-after': '60' }),
+  );
+  const ctx = await connected({ config: { api_token: TOKEN, password: PASSWORD }, transport });
+  const ack = await within(scene(ctx.fake, 'x'));
+  assert.match(ack.error, /slow down/);
+  assert.equal(ctx.fake.connectionStatus.connected, false);
+  assert.match(ctx.fake.connectionStatus.message.en, /slow down .*no notification sent for 1 min/);
+  await ctx.clock.advance(3 * 60_000);
+  await settle();
+  assert.equal(ctx.fake.connectionStatus.connected, true);
+  assert.match(ctx.fake.connectionStatus.message.en, /topic|devices|Ready|ready/i);
+  assert.doesNotMatch(ctx.fake.connectionStatus.message.en, /slow down/);
+});
+
+test('the key is derived at the configuration when a topic is set, once', async () => {
+  const ctx = await connected({ config: { api_token: TOKEN, topic: TOPIC, password: PASSWORD } });
+  await settle();
+  assert.deepEqual(ctx.derive.calls, [[PASSWORD, TOPIC]], 'before any notification');
+  await within(scene(ctx.fake, 'a'));
+  assert.equal(ctx.derive.calls.length, 1);
+  assert.equal(ctx.transport.notifications[0].encryption.type, 'personal');
+  const noTopic = await connected({ config: { api_token: TOKEN, password: PASSWORD } });
+  await settle();
+  assert.equal(noTopic.derive.calls.length, 0, 'the account salt is read at the first send');
+});
+
+test('a notification sent while the key is still derived waits for that derivation', async () => {
+  let release;
+  const gate = new Promise((resolve) => (release = resolve));
+  const calls = [];
+  const derive = async (password, salt) => {
+    calls.push([password, salt]);
+    await gate;
+    return { key: new Uint8Array(32).fill(7), fingerprint: 'AAAAAAAAAAA=' };
+  };
+  const ctx = await connected({
+    config: { api_token: TOKEN, topic: TOPIC, password: PASSWORD },
+    derive,
+  });
+  const sent = scene(ctx.fake, 'x');
+  await settle();
+  release();
+  assert.equal((await within(sent)).success, true);
+  assert.equal(calls.length, 1, 'one derivation for the configuration and the send');
+  assert.equal(ctx.transport.notifications[0].encryption.type, 'personal');
+});
+
+test('the sealing failing: nothing sent, never an empty or readable body', async () => {
+  const derive = async () => ({ key: new Uint8Array(5), fingerprint: 'AAAAAAAAAAA=' });
+  const ctx = await connected({
+    config: { api_token: TOKEN, topic: TOPIC, password: PASSWORD },
+    derive,
+  });
+  const ack = await within(scene(ctx.fake, 'readable text'));
+  assert.equal(ack.success, false);
+  assert.match(ack.error, /protection could not be prepared/);
+  assert.equal(ctx.transport.calls.length, 0);
+});
+
+test('the key is dropped when the password changes and at stop', async () => {
+  const ctx = await connected({ config: { api_token: TOKEN, topic: TOPIC, password: PASSWORD } });
+  await settle();
+  assert.ok(ctx.app.keyCache, 'kept while the password stays');
+  await within(ctx.fake.configUpdated({ api_token: TOKEN, password: 'other' }));
+  assert.equal(ctx.app.keyCache, undefined, 'another password: the old key is dropped');
+  await within(scene(ctx.fake, 'a'));
+  assert.ok(ctx.app.keyCache && ctx.app.accountSalt);
+  ctx.app.stop();
+  assert.equal(ctx.app.keyCache, undefined);
+  assert.equal(ctx.app.accountSalt, undefined);
+});
+
 test('a new password or a new topic derives a new key', async () => {
   const ctx = await connected({ config: { api_token: TOKEN, topic: TOPIC, password: PASSWORD } });
   await within(scene(ctx.fake, 'a'));
@@ -393,16 +479,17 @@ test('queue full and deadline: nothing sent', async () => {
 });
 
 test('the configuration changed while a notification waits for its key: nothing sent', async () => {
-  const ctx = makeApp({ config: { api_token: TOKEN, topic: TOPIC, password: PASSWORD } });
+  // Without a topic: the key is derived at the send (with a topic, at the configuration).
+  const ctx = makeApp({ config: { api_token: TOKEN, password: PASSWORD } });
   await within(ctx.gladys.connect());
   const original = ctx.derive;
   ctx.app.derive = async (...args) => {
-    await within(ctx.fake.configUpdated({ api_token: TOKEN, topic: TOPIC, password: 'new' }));
+    await within(ctx.fake.configUpdated({ api_token: TOKEN, password: 'new' }));
     return original(...args);
   };
   const ack = await within(scene(ctx.fake, 'x'));
   assert.match(ack.error, /the configuration changed/);
-  assert.equal(ctx.transport.calls.length, 0);
+  assert.equal(ctx.transport.count(NOTIFY), 0);
 });
 
 test('missing or invalid configuration: nothing sent, the status says why', async () => {

@@ -8,14 +8,14 @@
   {
     "name": "protection: a failed salt read lets the notification go",
     "file": "src/app.js",
-    "from": "        const failure = err?.failure ?? { kind: 'not_sent', reason: 'protection_failed' };\n        if (failure.reason !== 'config_changed') this.recordFailure(config, failure);\n        throw err instanceof SendFailure ? err : new SendFailure(failure);",
+    "from": "        const failure = err?.failure ?? { kind: 'not_sent', reason: 'protection_failed' };\n        // A pause is read from `isPaused`, never kept as an error (it would\n        // stay on the status after the pause).\n        if (failure.reason !== 'config_changed' && failure.kind !== 'paused') {\n          this.recordFailure(config, failure);\n        }\n        throw err instanceof SendFailure ? err : new SendFailure(failure);",
     "to": "        void err;"
   },
   {
     "name": "protection: the key of another password is reused",
     "file": "src/app.js",
-    "from": "if (cached && cached.password === password && cached.salt === salt) return cached;",
-    "to": "if (cached) return cached;"
+    "from": "if (cached && cached.password === password && cached.salt === salt)\n      return Promise.resolve(cached);",
+    "to": "if (cached)\n      return Promise.resolve(cached);"
   },
   {
     "name": "protection: a configuration changed during the salt read, derivation or sealing is ignored",
@@ -44,7 +44,7 @@
   {
     "name": "salt: a 503 does not pause",
     "file": "src/app.js",
-    "from": "      const ms = this.startPause(meaning.retryAfter);\n      throw new SendFailure({ kind: 'paused', minutes: minutesOf(ms) });",
+    "from": "      const ms = this.startPause(meaning.retryAfter);\n      this.publishStatus();\n      throw new SendFailure({ kind: 'paused', minutes: minutesOf(ms) });",
     "to": "      throw notSent('salt_unread');"
   },
   {
@@ -202,5 +202,59 @@
     "file": "src/app.js",
     "from": "      // does not delay the new one.\n      this.saltRetryAt = undefined;",
     "to": "      // does not delay the new one."
+  },
+  {
+    "name": "password: blanks only taken for no password (goes readable)",
+    "file": "src/config.js",
+    "from": "  if (!value.trim() || CONTROL.test(value)",
+    "to": "  if (CONTROL.test(value)"
+  },
+  {
+    "name": "pause from the account read kept as an error (status stuck)",
+    "file": "src/app.js",
+    "from": "failure.reason !== 'config_changed' && failure.kind !== 'paused'",
+    "to": "failure.reason !== 'config_changed'"
+  },
+  {
+    "name": "pause from the account read: status not published",
+    "file": "src/app.js",
+    "from": "      const ms = this.startPause(meaning.retryAfter);\n      this.publishStatus();",
+    "to": "      const ms = this.startPause(meaning.retryAfter);"
+  },
+  {
+    "name": "key: kept after a password change",
+    "file": "src/app.js",
+    "from": "if (this.keyCache && this.keyCache.password !== next.password.value) this.keyCache = undefined;",
+    "to": ""
+  },
+  {
+    "name": "key: kept after stop",
+    "file": "src/app.js",
+    "from": "    this.keyCache = undefined;\n    this.keyPending = undefined;\n    this.accountSalt = undefined;",
+    "to": "    this.keyPending = undefined;"
+  },
+  {
+    "name": "key: not derived at the configuration with a topic",
+    "file": "src/app.js",
+    "from": "if (!this.closed && this.config === next) this.prewarm(next);",
+    "to": ""
+  },
+  {
+    "name": "key: derived twice (the running derivation not shared)",
+    "file": "src/app.js",
+    "from": "if (pending && pending.password === password && pending.salt === salt) return pending.promise;",
+    "to": ""
+  },
+  {
+    "name": "protection: a sealing that throws lets an empty body go",
+    "file": "src/app.js",
+    "from": "    } catch {\n      throw notSent('protection_failed');\n    }\n    // The salt read, the key derivation",
+    "to": "    } catch {\n      body = {};\n    }\n    // The salt read, the key derivation"
+  },
+  {
+    "name": "crypto: a rejected sodium.ready kept for good",
+    "file": "src/crypto.js",
+    "from": "      ready = undefined;\n",
+    "to": ""
   }
 ]

@@ -118,6 +118,7 @@ export class SimplepushApp {
     this.saltRetryAt = undefined;
     this.saltLevel = 0;
     this.keyCache = undefined;
+    this.keyPending = undefined;
 
     this.loadState();
   }
@@ -225,7 +226,11 @@ export class SimplepushApp {
     }
     if (!sameConfig(previous, next)) this.lastError = undefined;
     if (this.keyCache && this.keyCache.password !== next.password.value) this.keyCache = undefined;
+    if (this.keyPending && this.keyPending.password !== next.password.value) {
+      this.keyPending = undefined;
+    }
     await this.updateStatus();
+    if (!this.closed && this.config === next) this.prewarm(next);
   }
 
   stop() {
@@ -241,6 +246,7 @@ export class SimplepushApp {
       job.reject(notSent('closed'));
     }
     this.keyCache = undefined;
+    this.keyPending = undefined;
     this.accountSalt = undefined;
   }
 
@@ -370,7 +376,11 @@ export class SimplepushApp {
       } catch (err) {
         // Never sent readable: no key, nothing sent.
         const failure = err?.failure ?? { kind: 'not_sent', reason: 'protection_failed' };
-        if (failure.reason !== 'config_changed') this.recordFailure(config, failure);
+        // A pause is read from `isPaused`, never kept as an error (it would
+        // stay on the status after the pause).
+        if (failure.reason !== 'config_changed' && failure.kind !== 'paused') {
+          this.recordFailure(config, failure);
+        }
         throw err instanceof SendFailure ? err : new SendFailure(failure);
       }
     }
@@ -426,18 +436,49 @@ export class SimplepushApp {
   async sealFor(config) {
     const password = config.password.value;
     const salt = config.topic.value || (await this.readSalt(config));
-    const cached = this.keyCache;
-    if (cached && cached.password === password && cached.salt === salt) return cached;
-    let derived;
     try {
-      derived = await this.derive(password, salt);
+      return await this.keyFor(password, salt);
     } catch {
       throw notSent('protection_failed');
     }
-    // Kept by password and salt: a key derived for an older configuration is
-    // never used for another password or salt.
-    this.keyCache = { password, salt, key: derived.key, fingerprint: derived.fingerprint };
-    return this.keyCache;
+  }
+
+  /**
+   * The key of (password, salt): from the cache, from a derivation already
+   * running (the one of `start`), or a new one. Kept by password and salt: a
+   * key derived for an older configuration is never used for another.
+   */
+  keyFor(password, salt) {
+    const cached = this.keyCache;
+    if (cached && cached.password === password && cached.salt === salt)
+      return Promise.resolve(cached);
+    const pending = this.keyPending;
+    if (pending && pending.password === password && pending.salt === salt) return pending.promise;
+    const entry = { password, salt };
+    entry.promise = (async () => {
+      try {
+        const derived = await this.derive(password, salt);
+        const key = { password, salt, key: derived.key, fingerprint: derived.fingerprint };
+        // Stopped or changed meanwhile: the key serves this send only.
+        if (!this.closed && this.keyPending === entry) this.keyCache = key;
+        return key;
+      } finally {
+        if (this.keyPending === entry) this.keyPending = undefined;
+      }
+    })();
+    this.keyPending = entry;
+    return entry.promise;
+  }
+
+  /**
+   * With a topic the salt is known: the key is derived right after the
+   * configuration (about 0.25 s here, seconds on a small board), so the delay
+   * does not fall in the ack of a scene. Never awaited; an error is retried
+   * by the first notification.
+   */
+  prewarm(config) {
+    if (!config.password.value || !config.topic.value || sendBlocker(config)) return;
+    this.keyFor(config.password.value, config.topic.value).catch(() => {});
   }
 
   /** The `passwordSalt` of the account (GET /v1/user), once per token. */
@@ -468,6 +509,7 @@ export class SimplepushApp {
     }
     if (meaning.kind === 'pause') {
       const ms = this.startPause(meaning.retryAfter);
+      this.publishStatus();
       throw new SendFailure({ kind: 'paused', minutes: minutesOf(ms) });
     }
     // 401/403 or an unreadable answer: never a refused token (a secondary

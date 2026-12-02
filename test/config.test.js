@@ -31,9 +31,14 @@ test('the topic: trimmed, optional, bounded, no control character', () => {
   assert.equal(normalizeConfig({ topic: 'é'.repeat(100) }).topic.value, 'é'.repeat(100));
 });
 
-test('the password: kept exactly as typed, blank is none, controls refused', () => {
+test('the password: kept exactly as typed, only nothing is none, blanks and controls refused', () => {
   assert.equal(normalizeConfig({ password: ' pw ' }).password.value, ' pw ');
-  assert.equal(normalizeConfig({ password: '   ' }).password.value, '');
+  assert.equal(normalizeConfig({ password: '' }).password.value, '');
+  for (const blank of ['   ', '\t', '\u00a0', '\u3000 \u2003']) {
+    const { password } = normalizeConfig({ password: blank });
+    assert.equal(password.error, 'password_invalid');
+    assert.equal(password.value, undefined);
+  }
   assert.equal(normalizeConfig({}).password.value, '');
   assert.equal(normalizeConfig({ password: 'a\u0085b' }).password.error, 'password_invalid');
   assert.equal(normalizeConfig({ password: 'x'.repeat(257) }).password.error, 'password_invalid');

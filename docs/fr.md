@@ -48,8 +48,8 @@ topic et la priorité restent lisibles (ils acheminent la notification).
   Set Password).
 
 Le mot de passe est gardé par Gladys dans sa base, jamais réaffiché, et jamais envoyé nulle part :
-l'intégration en dérive seulement la clé (une fois par mot de passe, en mémoire ; environ un quart de seconde
-sur un PC, quelques secondes sur une petite carte, et 64 Mo de mémoire pendant le calcul). Ni le mot de passe,
+l'intégration en dérive seulement la clé (une fois par mot de passe, en mémoire, dès l'enregistrement quand un topic est saisi ; environ un quart de seconde
+sur un PC, quelques secondes sur une petite carte, et environ 64 Mo de mémoire, gardés tant que l'intégration tourne). Ni le mot de passe,
 ni le sel, ni la clé ne sont écrits dans un journal, un statut ou `/data`. Si la clé ne peut pas être préparée
 (sel illisible, erreur), **rien n'est envoyé** : une notification ne part jamais lisible quand un mot de passe
 est saisi.

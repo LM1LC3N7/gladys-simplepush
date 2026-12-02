@@ -43,8 +43,8 @@ priority stay readable (they route the notification).
 - With a topic, type the **password of that topic** (app: Settings > Topics > your topic > Set Password).
 
 The password is kept by Gladys in its database, never shown again, and never sent anywhere: the integration
-only derives the key from it (once per password, in memory; about a quarter of a second on a PC, a few
-seconds on a small board, and 64 MB of memory while it runs). Neither the password, the salt nor the key is
+only derives the key from it (once per password, in memory, right after you save it when a topic is set; about a quarter of a second on a PC, a few
+seconds on a small board, and about 64 MB of memory, kept as long as the integration runs). Neither the password, the salt nor the key is
 ever written in a log, a status or `/data`. If the key cannot be prepared (salt not readable, error), **nothing
 is sent**: a notification never leaves readable when a password is set.
 

@@ -23,8 +23,8 @@ const BLOCKERS = {
     fr: 'Le topic est illisible (100 caractères au plus, sans caractère de contrôle).',
   },
   password_invalid: {
-    en: 'The password of the end-to-end protection cannot be read (at most 256 characters, no control character).',
-    fr: 'Le mot de passe de la protection de bout en bout est illisible (256 caractères au plus, sans caractère de contrôle).',
+    en: 'The password of the end-to-end protection cannot be read (at most 256 characters, no control character, not only blanks).',
+    fr: 'Le mot de passe de la protection de bout en bout est illisible (256 caractères au plus, sans caractère de contrôle, pas seulement des blancs).',
   },
 };
 

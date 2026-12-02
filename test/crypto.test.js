@@ -49,3 +49,17 @@ test('a sealed notification body: routing readable, texts and marker as the SDK 
   assert.equal(await decrypt(seal.key, body.title), 'Alarm');
   assert.equal(await decrypt(seal.key, body.content), 'Intrusion');
 });
+
+test('a rejected sodium.ready is not kept: the next call tries again', async () => {
+  const { default: sodiumModule } = await import('libsodium-wrappers-sumo');
+  // A fresh instance of the module: its cache is empty.
+  const { sodium } = await import('../src/crypto.js?rejected-ready');
+  const real = sodiumModule.ready;
+  sodiumModule.ready = Promise.reject(new Error('wasm failed'));
+  try {
+    await assert.rejects(sodium(), /wasm failed/);
+  } finally {
+    sodiumModule.ready = real;
+  }
+  assert.equal(typeof (await sodium()).crypto_pwhash, 'function');
+});
