@@ -18,6 +18,8 @@ import { errorCode, interpretNotify, interpretUser, retryAfterMs } from '../src/
 import { blackhole, certs, httpsServer, refusePort, reply } from './kit/index.mjs';
 import { within } from './helpers/app.js';
 
+const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+
 const TOKEN = 'TestToken-abcdef123456';
 const api = (port) => ({ host: '127.0.0.1', port, servername: 'device', ca: certs.device.cert });
 const options = (extra = {}) => ({
@@ -41,7 +43,10 @@ test('a request: token header, JSON body, user agent, the answer read', async (t
   assert.equal(request.headers['api-token'], TOKEN);
   assert.equal(request.headers['content-type'], 'application/json');
   assert.equal(request.headers.accept, 'application/json');
-  assert.match(request.headers['user-agent'], /^gladys-simplepush\/0\.1\.0 \(\+https:\/\/github/);
+  assert.match(
+    request.headers['user-agent'],
+    new RegExp(`^gladys-simplepush/${pkg.version.replaceAll('.', '\\.')} \\(\\+https://github`),
+  );
   assert.deepEqual(request.json, { content: 'hello' });
 });
 
