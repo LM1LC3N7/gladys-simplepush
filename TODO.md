@@ -83,6 +83,7 @@ to date at the end of every milestone.
   Level 5 (critical alert) is allowed: a notification, nothing physical.
 - **Not in v1**: images, audio, links, inputs/answers, tasks, write-protected
   topics (`Topic-Auth-Token`), organization accounts (`Api-Key`).
+- Logo (2026-12-09): none. The header of simplepu.sh is the plain text "Simplepush" (no logo image) and https://simplepu.sh/terms keeps its name and logo to the owner. Owner read in https://simplepu.sh/impressum (Timm Schäuble, § 5 DDG).
 
 ## Next patch
 

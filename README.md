@@ -41,3 +41,5 @@ same key and that the SDK opens what the integration seals.
 ## License
 
 Apache-2.0 (see [LICENSE](LICENSE)); third-party notices in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+Simplepush and its logo are trademarks of Timm Schäuble. This integration is unofficial and is not affiliated with, endorsed or sponsored by Timm Schäuble.

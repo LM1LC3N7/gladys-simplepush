@@ -78,3 +78,5 @@ un nouveau jeton est pris pour le jeton refusé une fois sur 65 536 (le bouton d
 ## Non géré (v1)
 
 Images, sons, liens, réponses et tâches de Simplepush, topics protégés en écriture, comptes d'organisation.
+
+Simplepush et son logo sont des marques de Timm Schäuble. Cette intégration est non officielle, sans lien avec Timm Schäuble ni approuvée par Timm Schäuble.

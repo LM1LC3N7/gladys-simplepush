@@ -71,3 +71,5 @@ one once in 65 536 (then the test button lifts it).
 ## Not supported (v1)
 
 Images, sounds, links, answers and tasks of Simplepush, write-protected topics, organization accounts.
+
+Simplepush and its logo are trademarks of Timm Schäuble. This integration is unofficial and is not affiliated with, endorsed or sponsored by Timm Schäuble.

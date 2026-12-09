@@ -4,8 +4,7 @@
 
 The protocol of this integration (`src/simplepush.js`) follows the official Simplepush developer guide
 (developer.simplepu.sh, "curl" and "Sending notifications", read on 2026-12-02) and the JSON shapes of the
-official TypeScript SDK `@simplepush/sdk`. Simplepush is a trademark of its owner; this integration is not
-affiliated with it.
+official TypeScript SDK `@simplepush/sdk`.
 
 The end-to-end protection (`src/crypto.js`: key derivation, fingerprint, sealing of a text field) is ported
 from `src/crypto.ts` of `@simplepush/sdk` 0.12.0 (https://github.com/simplepush/simplepush-js), dual-licensed
@@ -68,3 +67,5 @@ gladys-egauge (Apache-2.0, same author). The test servers and clocks in `test/ki
 (Apache-2.0, same author).
 
 Runtime dependency: `@gladysassistant/integration-sdk` (Apache-2.0), installed from npm.
+
+Simplepush and its logo are trademarks of Timm Schäuble. This integration is unofficial and is not affiliated with, endorsed or sponsored by Timm Schäuble.
